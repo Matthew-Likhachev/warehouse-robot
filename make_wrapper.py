@@ -154,5 +154,16 @@ h2 {
     # Удаляем временный файл
     os.unlink(tmp_path)
 
+    # Удаляем <hr /> из итогового HTML
+    with open(output_file, 'r', encoding='utf-8') as f:
+        html_content = f.read()
+
+    # Удаляем <hr /> (можно уточнить, если нужно удалять только верхние)
+    html_content = re.sub(r'<hr />\s*', '', html_content)
+
+    # Записываем обратно
+    with open(output_file, 'w', encoding='utf-8') as f:
+        f.write(html_content)
+
 if __name__ == '__main__':
     main()
