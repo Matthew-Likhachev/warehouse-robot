@@ -13,7 +13,7 @@ def wrap_markdown_with_html_css(input_file):
         parts = content.split('---', 2)
         if len(parts) >= 3:
             yaml_header = parts[1]
-            body = parts[2]
+            body = parts[2].strip()  # Убираем лишние пробелы
         else:
             yaml_header = ""
             body = content
@@ -21,25 +21,59 @@ def wrap_markdown_with_html_css(input_file):
         yaml_header = ""
         body = content
 
-    # Извлекаем email и добавляем как subtitle
+    # Извлекаем email, title, author, date
     email = None
+    title = None
+    author = None
+    date = None
+
     if 'email:' in yaml_header:
         email_match = re.search(r'email:\s*(.*)', yaml_header)
         if email_match:
             email = email_match.group(1).strip().strip('"\'')
             yaml_header = re.sub(r'\nemail:.*', '', yaml_header)
 
+    if 'custom_title:' in yaml_header:
+        title_match = re.search(r'custom_title:\s*(.*)', yaml_header)
+        if title_match:
+            title = title_match.group(1).strip().strip('"\'')
+            yaml_header = re.sub(r'\ncustom_title:.*', '', yaml_header)
+
+    if 'custom_author:' in yaml_header:
+        author_match = re.search(r'custom_author:\s*(.*)', yaml_header)
+        if author_match:
+            author = author_match.group(1).strip().strip('"\'')
+            yaml_header = re.sub(r'\ncustom_author:.*', '', yaml_header)
+
+    if 'custom_date:' in yaml_header:
+        date_match = re.search(r'custom_date:\s*(.*)', yaml_header)
+        if date_match:
+            date = date_match.group(1).strip().strip('"\'')
+            yaml_header = re.sub(r'\ncustom_date:.*', '', yaml_header)
+
+    # Формируем HTML-шапку (вне .two-column)
+    header_html = f"""
+<div class="one-column">
+<h1>{title}</h1>
+<p class="author">{author}</p>
+<p class="date">{date}</p>
+"""
+
+    if email:
+        header_html += f'<p class="email">{email}</p>\n'
+
+    header_html += '</div>\n'
+
     # Оборачиваем тело в div
     wrapped_body = f"""
+{header_html}
 <div class="two-column">
 {body}
 </div>
 """
 
-    # Формируем итоговый YAML
+    # Формируем итоговый YAML (без email, title, author, date)
     new_yaml = yaml_header.strip()
-    if email:
-        new_yaml += f"\nsubtitle: '{email}'"
 
     # Собираем обратно
     new_content = f"""---
@@ -63,7 +97,10 @@ def main():
         tmp_path = tmp.name
 
     # CSS-файл
-    css_content = """body {
+    css_file = 'styles.css'
+    with open(css_file, 'w', encoding='utf-8') as f:
+        f.write("""
+body {
   font-family: Arial, sans-serif;
   max-width: 1200px;
   margin: 0 auto;
@@ -86,9 +123,13 @@ p.date {
   font-style: italic;
   margin-bottom: 10px;
 }
-p.subtitle {
+p.email {
   text-align: center;
   margin-bottom: 20px;
+}
+.one-column {
+  columns: 1;
+  column-gap: 0;
 }
 .two-column {
   columns: 2;
@@ -98,11 +139,7 @@ p.subtitle {
 h2 {
   margin-top: 2em;
 }
-"""
-
-    css_file = 'styles.css'
-    with open(css_file, 'w', encoding='utf-8') as f:
-        f.write(css_content)
+""")
 
     # Запускаем pandoc с --css
     subprocess.run([

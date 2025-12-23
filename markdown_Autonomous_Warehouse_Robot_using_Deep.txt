@@ -1,10 +1,9 @@
 ---
-title: 'Autonomous Warehouse Robot using Deep Q-Learning'
-author: 'Ismot Sadik Peyas¹,², Zahid Hasan¹,², Md. Rafat Rahman Tushar¹,², Al Musabbir², Raisa Mehjabin Azni², Shahnewaz Siddique³'
-date: 'Department of Electrical and Computer Engineering, North South University, Dhaka, Bangladesh'
+custom_title: 'Autonomous Warehouse Robot using Deep Q-Learning'
+custom_author: 'Ismot Sadik Peyas¹,², Zahid Hasan¹,², Md. Rafat Rahman Tushar¹,², Al Musabbir², Raisa Mehjabin Azni², Shahnewaz Siddique³'
+custom_date: 'Department of Electrical and Computer Engineering, North South University, Dhaka, Bangladesh'
 email: '{ismot.peyas, zahid.hasan04, rafat.tushar, al.musabbir, raisa.azni, shahnewaz.siddique}@northsouth.edu'
 ---
-
 
 **Abstract —** In warehouses, specialized agents need to navigate, avoid obstacles and maximize the use of space in the warehouse environment. Due to the unpredictability of these environments, reinforcement learning approaches can be applied to complete these tasks. In this paper, we propose using Deep Reinforcement Learning (DRL) to address the robot navigation and obstacle avoidance problem and traditional Q-learning with minor variations to maximize the use of space for product placement. We first investigate the problem for the single robot case. Next, based on the single robot model, we extend our system to the multi-robot case. We use a strategic variation of Q-tables to perform multi-agent Q-learning. We successfully test the performance of our model in a 2D simulation environment for both the single and multi-robot cases.
 
