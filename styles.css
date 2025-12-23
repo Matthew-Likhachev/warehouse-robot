@@ -1,0 +1,39 @@
+body {
+  font-family: Arial, sans-serif;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  line-height: 1.6;
+}
+h1 {
+  text-align: center;
+  font-size: 2em;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+p.author {
+  text-align: center;
+  font-size: 1.2em;
+  margin-bottom: 10px;
+}
+p.date {
+  text-align: center;
+  font-style: italic;
+  margin-bottom: 10px;
+}
+p.email {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.one-column {
+  columns: 1;
+  column-gap: 0;
+}
+.two-column {
+  columns: 2;
+  column-gap: 2em;
+  text-align: justify;
+}
+h2 {
+  margin-top: 2em;
+}

@@ -96,51 +96,6 @@ def main():
         tmp.write(wrapped_content)
         tmp_path = tmp.name
 
-    # CSS-файл
-    css_file = 'styles.css'
-    with open(css_file, 'w', encoding='utf-8') as f:
-        f.write("""
-body {
-  font-family: Arial, sans-serif;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-  line-height: 1.6;
-}
-h1 {
-  text-align: center;
-  font-size: 2em;
-  font-weight: bold;
-  margin-bottom: 10px;
-}
-p.author {
-  text-align: center;
-  font-size: 1.2em;
-  margin-bottom: 10px;
-}
-p.date {
-  text-align: center;
-  font-style: italic;
-  margin-bottom: 10px;
-}
-p.email {
-  text-align: center;
-  margin-bottom: 20px;
-}
-.one-column {
-  columns: 1;
-  column-gap: 0;
-}
-.two-column {
-  columns: 2;
-  column-gap: 2em;
-  text-align: justify;
-}
-h2 {
-  margin-top: 2em;
-}
-""")
-
     # Запускаем pandoc с --css
     subprocess.run([
         'pandoc',
@@ -148,7 +103,7 @@ h2 {
         '-o', output_file,
         '--standalone',
         '--to=html5',
-        '--css=styles.css'
+        '--css=styles.css'  # Читаем CSS из файла
     ])
 
     # Удаляем временный файл
