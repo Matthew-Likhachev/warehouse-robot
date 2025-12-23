@@ -37,3 +37,10 @@ p.email {
 h2 {
   margin-top: 2em;
 }
+.page-break {
+  display: block;
+  height: 1px;
+  background: #ccc;
+  margin: 1em 0;
+  width: 100%;
+}

@@ -64,12 +64,46 @@ def wrap_markdown_with_html_css(input_file):
 
     header_html += '</div>\n'
 
+    # --- Начало: Разбивка на страницы и добавление разделителя ---
+
+    # Разбиваем body на блоки по 5000 символов
+    blocks = []
+    start = 0
+    while start < len(body):
+        end = start + 5000
+        if end >= len(body):
+            blocks.append(body[start:])
+            break
+        # Пытаемся разбить по границе предложения или абзаца
+        block = body[start:end]
+        # Найдём последний `.`, `\n` или `#` перед end
+        last_dot = block.rfind('.')
+        last_newline = block.rfind('\n')
+        last_header = block.rfind('\n#')
+        last_pos = max(last_dot, last_newline, last_header)
+        if last_pos > start:
+            end = start + last_pos + 1
+            block = body[start:end]
+        blocks.append(block)
+        start = end
+
+    # Формируем HTML-блоки с отдельными .two-column
+    html_blocks = []
+    for i, block in enumerate(blocks):
+        if i > 0:  # Не ставим разделитель перед первым блоком
+            separator_html = '<div class="page-break"></div>\n'
+            html_blocks.append(separator_html)
+        # Оборачиваем каждый блок в .two-column
+        html_blocks.append(f'<div class="two-column">\n{block}\n</div>')
+
+    full_body = "\n".join(html_blocks)
+
+    # --- Конец: Разбивка на страницы и добавление разделителя ---
+
     # Оборачиваем тело в div
     wrapped_body = f"""
 {header_html}
-<div class="two-column">
-{body}
-</div>
+{full_body}
 """
 
     # Формируем итоговый YAML (без email, title, author, date)
