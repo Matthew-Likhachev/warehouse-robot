@@ -96,14 +96,18 @@ def main():
         tmp.write(wrapped_content)
         tmp_path = tmp.name
 
-    # Запускаем pandoc с --css
+    # Извлекаем название страницы из имени входного файла
+    page_title = os.path.splitext(os.path.basename(input_file))[0]
+
+    # Запускаем pandoc с --css и --metadata=title
     subprocess.run([
         'pandoc',
         tmp_path,
         '-o', output_file,
         '--standalone',
         '--to=html5',
-        '--css=styles.css'  # Читаем CSS из файла
+        '--css=styles.css',
+        '--metadata', f'title={page_title}'
     ])
 
     # Удаляем временный файл
