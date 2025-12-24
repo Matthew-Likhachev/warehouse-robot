@@ -26,8 +26,25 @@ p.email {
   margin-bottom: 20px;
 }
 .one-column {
-  columns: 1;
+  columns: 1 !important;
   column-gap: 0;
+  break-inside: avoid; /* чтобы блок не разрывался между колонками */
+}
+.one-column-block {
+  columns: 1 !important;
+  column-gap: 0;
+  break-inside: avoid;
+  margin: 1em 0;
+}
+
+.center-block {
+  text-align: center !important;
+}
+
+/* Опционально: чтобы таблица в center-block не растягивалась */
+.center-block table {
+  margin-left: auto;
+  margin-right: auto;
 }
 .two-column {
   columns: 2;
@@ -44,3 +61,30 @@ h2 {
   margin: 1em 0;
   width: 100%;
 }
+
+.figure-caption {
+  text-align: center;
+  font-weight: bold;
+  margin: 1em 0;
+}
+
+/* Таблицы */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+}
+th, td {
+  padding: 10px;
+  text-align: center;
+  vertical-align: top;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+figcaption {
+  font-style: italic;
+  margin-top: 0.5em;
+}
+/* Таблицы */

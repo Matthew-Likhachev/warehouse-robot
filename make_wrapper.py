@@ -3,17 +3,36 @@ import subprocess
 import sys
 import os
 import re
-
+import webbrowser
 def wrap_markdown_with_html_css(input_file):
     with open(input_file, 'r', encoding='utf-8') as f:
         content = f.read()
 
-    # Разделяем YAML и тело
+    # === ШАГ 1: Обработка ::center:: и ::one-column:: (до всего остального) ===
+    import re
+
+    # ::center:: ... ::end:: → <div class="center-block">
+    content = re.sub(
+        r'::center::\s*(.*?)\s*::end::',
+        lambda m: f'<div class="center-block">\n{m.group(1).strip()}\n</div>',
+        content,
+        flags=re.DOTALL
+    )
+
+    # ::one-column:: ... ::end:: → <div class="one-column-block">
+    content = re.sub(
+        r'::one-column::\s*(.*?)\s*::end::',
+        lambda m: f'<div class="one-column-block">\n{m.group(1).strip()}\n</div>',
+        content,
+        flags=re.DOTALL
+    )
+
+    # === ШАГ 2: Разбор YAML ===
     if content.startswith('---'):
         parts = content.split('---', 2)
         if len(parts) >= 3:
             yaml_header = parts[1]
-            body = parts[2].strip()  # Убираем лишние пробелы
+            body = parts[2].strip()
         else:
             yaml_header = ""
             body = content
@@ -21,102 +40,87 @@ def wrap_markdown_with_html_css(input_file):
         yaml_header = ""
         body = content
 
-    # Извлекаем email, title, author, date
-    email = None
-    title = None
-    author = None
-    date = None
+    # === ШАГ 3: Извлечение метаданных (email, title и т.д.) ===
+    email = title = author = date = None
+    for line in yaml_header.splitlines():
+        if line.startswith('email:'):
+            email = re.search(r'email:\s*(.*)', line).group(1).strip().strip('"\'')
+        elif line.startswith('custom_title:'):
+            title = re.search(r'custom_title:\s*(.*)', line).group(1).strip().strip('"\'')
+        elif line.startswith('custom_author:'):
+            author = re.search(r'custom_author:\s*(.*)', line).group(1).strip().strip('"\'')
+        elif line.startswith('custom_date:'):
+            date = re.search(r'custom_date:\s*(.*)', line).group(1).strip().strip('"\'')
 
-    if 'email:' in yaml_header:
-        email_match = re.search(r'email:\s*(.*)', yaml_header)
-        if email_match:
-            email = email_match.group(1).strip().strip('"\'')
-            yaml_header = re.sub(r'\nemail:.*', '', yaml_header)
-
-    if 'custom_title:' in yaml_header:
-        title_match = re.search(r'custom_title:\s*(.*)', yaml_header)
-        if title_match:
-            title = title_match.group(1).strip().strip('"\'')
-            yaml_header = re.sub(r'\ncustom_title:.*', '', yaml_header)
-
-    if 'custom_author:' in yaml_header:
-        author_match = re.search(r'custom_author:\s*(.*)', yaml_header)
-        if author_match:
-            author = author_match.group(1).strip().strip('"\'')
-            yaml_header = re.sub(r'\ncustom_author:.*', '', yaml_header)
-
-    if 'custom_date:' in yaml_header:
-        date_match = re.search(r'custom_date:\s*(.*)', yaml_header)
-        if date_match:
-            date = date_match.group(1).strip().strip('"\'')
-            yaml_header = re.sub(r'\ncustom_date:.*', '', yaml_header)
-
-    # Формируем HTML-шапку (вне .two-column)
+    # === ШАГ 4: Формирование шапки ===
     header_html = f"""
 <div class="one-column">
 <h1>{title}</h1>
 <p class="author">{author}</p>
 <p class="date">{date}</p>
 """
-
     if email:
         header_html += f'<p class="email">{email}</p>\n'
-
     header_html += '</div>\n'
 
-    # --- Начало: Разбивка на страницы и добавление разделителя ---
+    # === ШАГ 5: Разбивка body на "страницы", но с учётом one-column-block ===
+    # Ищем все one-column-block и разбиваем текст на сегменты: [текст, one-col, текст, ...]
+    segments = []
+    last_end = 0
+    # Находим все <div class="one-column-block">...</div>
+    pattern = r'(<div class="one-column-block">.*?</div>)'
+    for match in re.finditer(pattern, body, flags=re.DOTALL):
+        # Добавляем обычный текст до блока
+        if match.start() > last_end:
+            segments.append(('text', body[last_end:match.start()].strip()))
+        # Добавляем one-column-block
+        segments.append(('one-column', match.group(1)))
+        last_end = match.end()
+    # Добавляем остаток
+    if last_end < len(body):
+        segments.append(('text', body[last_end:].strip()))
 
-    # Разбиваем body на блоки по 5000 символов
-    blocks = []
-    start = 0
-    while start < len(body):
-        end = start + 5000
-        if end >= len(body):
-            blocks.append(body[start:])
-            break
-        # Пытаемся разбить по границе предложения или абзаца
-        block = body[start:end]
-        # Найдём последний `.`, `\n` или `#` перед end
-        last_dot = block.rfind('.')
-        last_newline = block.rfind('\n')
-        last_header = block.rfind('\n#')
-        last_pos = max(last_dot, last_newline, last_header)
-        if last_pos > start:
-            end = start + last_pos + 1
-            block = body[start:end]
-        blocks.append(block)
-        start = end
+    # === ШАГ 6: Разбиваем ТОЛЬКО текстовые сегменты на страницы по 5000 символов ===
+    final_blocks = []
+    for seg_type, seg_content in segments:
+        if seg_type == 'text' and seg_content:
+            # Разбиваем текст на блоки по ~5000 символов
+            start = 0
+            while start < len(seg_content):
+                end = min(start + 5000, len(seg_content))
+                block = seg_content[start:end]
+                # Пытаемся разбить по границе абзаца
+                if end < len(seg_content):
+                    last_newline = block.rfind('\n\n')
+                    if last_newline != -1:
+                        end = start + last_newline + 2
+                        block = seg_content[start:end]
+                final_blocks.append(('two-column', block))
+                start = end
+        elif seg_type == 'one-column':
+            final_blocks.append(('one-column', seg_content))
 
-    # Формируем HTML-блоки с отдельными .two-column
-    html_blocks = []
-    for i, block in enumerate(blocks):
-        if i > 0:  # Не ставим разделитель перед первым блоком
-            separator_html = '<div class="page-break"></div>\n'
-            html_blocks.append(separator_html)
-        # Оборачиваем каждый блок в .two-column
-        html_blocks.append(f'<div class="two-column">\n{block}\n</div>')
+    # === ШАГ 7: Формируем HTML ===
+    html_parts = [header_html]
+    for i, (block_type, block_content) in enumerate(final_blocks):
+        if block_type == 'two-column':
+            html_parts.append(f'<div class="two-column">\n{block_content}\n</div>')
+        elif block_type == 'one-column':
+            html_parts.append(block_content)  # уже обёрнут в <div class="one-column-block">
 
-    full_body = "\n".join(html_blocks)
+        # Добавляем разделитель (кроме после последнего блока)
+        if i < len(final_blocks) - 1:
+            html_parts.append('<div class="page-break"></div>\n')
 
-    # --- Конец: Разбивка на страницы и добавление разделителя ---
+    wrapped_body = "\n".join(html_parts)
 
-    # Оборачиваем тело в div
-    wrapped_body = f"""
-{header_html}
-{full_body}
-"""
-
-    # Формируем итоговый YAML (без email, title, author, date)
-    new_yaml = yaml_header.strip()
-
-    # Собираем обратно
+    # === ШАГ 8: Собираем финальный Markdown для pandoc ===
     new_content = f"""---
-{new_yaml}
+{yaml_header.strip()}
 ---
 
 {wrapped_body}
 """
-
     return new_content
 
 def main():
@@ -157,6 +161,9 @@ def main():
     # Записываем обратно
     with open(output_file, 'w', encoding='utf-8') as f:
         f.write(html_content)
+
+    # Открываем в браузере
+    webbrowser.open('file://' + os.path.abspath(output_file))
 
 if __name__ == '__main__':
     main()
